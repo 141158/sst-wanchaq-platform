@@ -1,0 +1,70 @@
+// Esquema relacional PostgreSQL — SST Municipalidad Distrital de Wanchaq
+// Sprint 1: Modelos base (HU-01, HU-02, HU-03)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  ADMIN_SST
+  INSTRUCTOR_SST
+  PERSONAL_OPERATIVO
+}
+
+enum AreaMunicipal {
+  LIMPIEZA_PUBLICA
+  PARQUES_Y_JARDINES
+  OBRAS_PUBLICAS
+  SERENAZGO
+  MANTENIMIENTO_VIAS
+}
+
+model Usuario {
+  id              String               @id @default(uuid())
+  dni             String               @unique @db.VarChar(8)
+  email           String               @unique
+  passwordHash    String
+  rol             RolUsuario           @default(PERSONAL_OPERATIVO)
+  aceptoLpdp      Boolean              @default(false)
+  fechaLpdp       DateTime?
+  activo          Boolean              @default(true)
+  creadoEn        DateTime             @default(now())
+  actualizadoEn   DateTime             @updatedAt
+  trabajador      TrabajadorOperativo?
+
+  @@map("usuarios")
+}
+
+model TrabajadorOperativo {
+  id              String        @id @default(uuid())
+  usuarioId       String        @unique
+  usuario         Usuario       @relation(fields: [usuarioId], references: [id])
+  nombres         String
+  apellidos       String
+  areaMunicipal   AreaMunicipal
+  regimenLaboral  String        // D.L. 728, CAS, Locacion, Obra
+  cargo           String
+  eliminadoLogico Boolean       @default(false) // Retencion legal 5 anos (D.S. 005-2012-TR)
+  creadoEn        DateTime      @default(now())
+  actualizadoEn   DateTime      @updatedAt
+
+  @@map("trabajadores_operativos")
+}
+
+model SedeOperativa {
+  id             String   @id @default(uuid())
+  nombre         String   @unique // Ej: Planta de Maestranza, Vivero Municipal, Palacio Municipal
+  direccion      String
+  latitud        Decimal  @db.Decimal(10, 7)
+  longitud       Decimal  @db.Decimal(10, 7)
+  radioGeocercaM Int      @default(100) // Radio permitido en metros para validacion GPS
+  activa         Boolean  @default(true)
+  creadoEn       DateTime @default(now())
+
+  @@map("sedes_operativas")
+}
